@@ -15,6 +15,7 @@ import (
 	"path"
 	"regexp"
 	"runtime"
+	"strings"
 
 	"github.com/ethereum-optimism/optimism/op-service/httputil"
 	"github.com/ethereum-optimism/optimism/op-service/ioutil"
@@ -43,9 +44,8 @@ func init() {
 	checksums = versionConfig.Checksums
 }
 
-// maxDownloadSize is the maximum size of the Foundry tarball that will be downloaded. It's typically ~60MB so
-// this should be more than enough.
-const maxDownloadSize = 100 * 1024 * 1024
+// maxDownloadSize is the maximum size of the Foundry tarball that will be downloaded.
+const maxDownloadSize = 200 * 1024 * 1024
 
 func getOS() string {
 	if os.Getenv("FORGE_ENV") == "alpine" {
@@ -59,7 +59,7 @@ func getOS() string {
 }
 
 func binaryURL(sysOS, sysArch string) string {
-	return fmt.Sprintf("https://github.com/foundry-rs/foundry/releases/download/%s/foundry_%s_%s_%s.tar.gz", StandardVersion, StandardVersion, sysOS, sysArch)
+	return fmt.Sprintf("https://github.com/foundry-rs/foundry/releases/download/%s/foundry_nightly_%s_%s.tar.gz", StandardVersion, sysOS, sysArch)
 }
 
 type Binary interface {
@@ -269,11 +269,9 @@ func getForgeVersion(ctx context.Context, forgePath string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("exec %s --version failed: %w", forgePath, err)
 	}
-	// Example output: "forge Version: 1.3.1-v1.3.1" -> capture initial "1.3.1"
-	re := regexp.MustCompile(`(\d+\.\d+\.\d+)`)
-	m := re.FindStringSubmatch(string(out))
-	if len(m) < 2 {
-		return "", fmt.Errorf("could not parse version tag from: %q", out)
+	m := regexp.MustCompile(`(?m)^Commit SHA: ([0-9a-f]{40})$`).FindSubmatch(out)
+	if !strings.Contains(string(out), "-nightly") || len(m) < 2 {
+		return "", fmt.Errorf("could not parse nightly commit from: %q", out)
 	}
-	return "v" + m[1], nil
+	return "nightly-" + string(m[1]), nil
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: ./forge-checksums.sh v1.3.1
+# Usage: ./forge-checksums.sh nightly-COMMIT
 if [[ $# -ne 1 ]]; then
-  echo "usage: $0 vX.Y.Z" >&2
+  echo "usage: $0 nightly-COMMIT" >&2
   exit 1
 fi
 VER="$1"
@@ -35,8 +35,8 @@ trap 'rm -rf "${TMP_DIR}"' EXIT
 for pair in "${pairs[@]}"; do
   os="${pair%_*}"
   arch="${pair#*_}"
-  url="https://github.com/foundry-rs/foundry/releases/download/${VER}/foundry_${VER}_${os}_${arch}.tar.gz"
-  out="${TMP_DIR}/foundry_${VER}_${pair}.tar.gz"
+  url="https://github.com/foundry-rs/foundry/releases/download/${VER}/foundry_nightly_${os}_${arch}.tar.gz"
+  out="${TMP_DIR}/foundry_nightly_${pair}.tar.gz"
 
   echo "--------------------------------"
   echo "Processing ${pair}..."

@@ -52,6 +52,7 @@ func TestStandardBinary_ForgeBins(t *testing.T) {
 }
 
 func TestStandardBinary_Downloads(t *testing.T) {
+	t.Setenv("PATH", "")
 	expChecksum, err := os.ReadFile("testdata/foundry.tgz.sha256")
 	require.NoError(t, err)
 
@@ -125,14 +126,17 @@ exit 1
 		expectUsePath bool
 	}{
 		{
-			name:          "match_tag",
-			versionLine:   fmt.Sprintf("forge Version: %s-%s", strings.TrimPrefix(StandardVersion, "v"), StandardVersion),
+			name:          "nightly",
+			versionLine:   "forge Version: 1.8.1-nightly\nCommit SHA: " + strings.TrimPrefix(StandardVersion, "nightly-"),
 			expectUsePath: true,
 		},
 		{
-			name:          "dev_tag",
-			versionLine:   fmt.Sprintf("forge Version: %s-dev", strings.TrimPrefix(StandardVersion, "v")),
-			expectUsePath: true,
+			name:        "wrong_nightly",
+			versionLine: "forge Version: 1.8.1-nightly\nCommit SHA: 269c725512d1c0fad024e78d0b8edcf9a4f05105",
+		},
+		{
+			name:        "nightly_without_commit",
+			versionLine: "forge Version: 1.8.1-nightly",
 		},
 		{
 			name:          "non_standard_tag",
@@ -173,4 +177,8 @@ exit 1
 			}
 		})
 	}
+}
+
+func TestBinaryURL(t *testing.T) {
+	require.Equal(t, fmt.Sprintf("https://github.com/foundry-rs/foundry/releases/download/%s/foundry_nightly_linux_amd64.tar.gz", StandardVersion), binaryURL("linux", "amd64"))
 }
